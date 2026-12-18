@@ -2,10 +2,10 @@ all:
 	luarocks make
 
 test:
-	docker-compose run --rm test
+	docker compose run --rm test
 
 lint:
-	docker-compose run --rm lint
+	docker compose run --rm lint
 
 clean:
 	find . -name '*~' -delete
