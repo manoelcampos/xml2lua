@@ -22,6 +22,6 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Build the Docker luarocks upload image
-      run: docker-compose build upload
+      run: docker compose build upload
     - name: Deploy to luarocks.org
-      run: docker-compose run --rm upload
+      run: docker compose run --rm upload
