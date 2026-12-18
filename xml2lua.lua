@@ -49,7 +49,7 @@
 --
 --@author Paul Chakravarti (paulc@passtheaardvark.com)
 --@author Manoel Campos da Silva Filho
-local xml2lua = { _VERSION = "1.6-1" }
+local xml2lua = { _VERSION = "1.7-0" }
 local XmlParser = require("XmlParser")
 
 ---Recursivelly prints a table in an easy-to-ready format
