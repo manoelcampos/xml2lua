@@ -92,6 +92,17 @@ for i, p in pairs(handler.root.people.person) do
 end
 ----
 
+==== Parser options
+
+[cols="1,1,3",options="header"]
+|===
+|Option |Default |Description
+
+|`subHyphens`
+|`false`
+|Replaces hyphens with underscores in XML tag names. Set `parser.options.subHyphens = true` before parsing to enable it. For example, `<my-tag/>` becomes `my_tag` in the parsed Lua table. Leave the option at `false` to keep `my-tag`. Do not use `0` to turn the option off: Lua treats `0` as truthy.
+|===
+
 === Converting a Lua Table to an XML String
 
 [source,lua]
