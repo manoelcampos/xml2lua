@@ -143,11 +143,17 @@ local function stripWS(self, s)
     return s
 end
 
-local function parseEntities(self, s) 
+local AMP_ENTITY = "&amp;"
+
+local function parseEntities(self, s)
     if self.options.expandEntities then
         for k,v in pairs(self._ENTITIES) do
-            s = string.gsub(s,k,v)
+            if k ~= AMP_ENTITY then
+                s = string.gsub(s,k,v)
+            end
         end
+        -- Expanded last, so "&amp;lt;" becomes "&lt;" and not "<"
+        s = string.gsub(s, AMP_ENTITY, self._ENTITIES[AMP_ENTITY])
     end
 
     return s

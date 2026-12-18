@@ -142,6 +142,19 @@ function xml2lua.loadFile(xmlFilePath)
     error(e)
 end
 
+---Escapes the characters that are not allowed in XML text and attribute values
+--@param value value to escape (converted to string, so numbers and booleans work)
+--@return a XML-compliant string
+local function escapeXmlChar(value)
+  -- "&" must be escaped first, otherwise the "&" of the other entities would be escaped again
+  value = string.gsub(tostring(value), "&", "&amp;")
+  value = string.gsub(value, "<", "&lt;")
+  value = string.gsub(value, ">", "&gt;")
+  value = string.gsub(value, "'", "&apos;")
+  value = string.gsub(value, "\"", "&quot;")
+  return value
+end
+
 ---Gets an _attr element from a table that represents the attributes of an XML tag,
 --and generates a XML String representing the attibutes to be inserted
 --into the openning tag of the XML
@@ -153,7 +166,7 @@ local function attrToXml(attrTable)
   attrTable = attrTable or {}
 
   for k, v in pairs(attrTable) do
-      s = s .. " " .. k .. "=" .. '"' .. v .. '"'
+      s = s .. " " .. k .. "=" .. '"' .. escapeXmlChar(v) .. '"'
   end
   return s
 end
@@ -200,7 +213,7 @@ function xml2lua.addTagValueAttr(tagName, tagValue, attrTable, level)
   if (tagValue == '') then
     table.insert(xml2lua.xmltb, spaces .. '<' .. tagName .. attrStr .. '/>')
   else
-    table.insert(xml2lua.xmltb, spaces .. '<' .. tagName .. attrStr .. '>' .. tostring(tagValue) .. '</' .. tagName .. '>')
+    table.insert(xml2lua.xmltb, spaces .. '<' .. tagName .. attrStr .. '>' .. escapeXmlChar(tagValue) .. '</' .. tagName .. '>')
   end
 end
 
