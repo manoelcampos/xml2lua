@@ -295,6 +295,8 @@ function xml2lua.parseTableToXml(obj, tagName, level)
 --@param tableName Name of the table variable given to this function,
 --                 to be used as the root tag. If a value is not provided
 --                 no root tag will be created.
+--                 If the table has a single field with this same name,
+--                 the name is not repeated.
 --@param level Only used internally, when the function is called recursively to print indentation
 --
 --@return a String representing the table content in XML
@@ -304,9 +306,10 @@ function xml2lua.toXml(tb, tableName, level)
   local singleChild = getSingleChild(tb)
   tableName = tableName or singleChild
 
-  if (singleChild) then
+  -- The single child is the root tag, unless a different name was given to surround it
+  if (singleChild and singleChild == tableName) then
     xml2lua.parseTableToXml(getFirstValue(tb), tableName, level)
-            else
+  else
     xml2lua.parseTableToXml(tb, tableName, level)
   end
 
