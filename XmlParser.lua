@@ -61,12 +61,8 @@ local XmlParser = {
     _DTD5       = '<!DOCTYPE%s+(.-)%s+(PUBLIC)%s+["\'](.-)["\']%s+["\'](.-)["\']%s*>',
     _DTD6       = '<!DOCTYPE%s+(.-)%s+(PUBLIC)%s+["\'](.-)["\']%s*>',
 
-    --Matches an attribute with non-closing double quotes (The equal sign is matched non-greedly by using =+?)
-    _ATTRERR1   = '=+?%s*"[^"]*$',
-    --Matches an attribute with non-closing single quotes (The equal sign is matched non-greedly by using =+?)
-    _ATTRERR2   = '=+?%s*\'[^\']*$',
-    --Matches a closing tag such as </person> or the end of a openning tag such as <person>
-    _TAGEXT     = '(%/?)>',
+    --Matches the rest of a tag, from the end of an attribute value. There can't be a < before the >
+    _TAGEXT     = '^[^<]-(%/?)>',
 
     _errstr = { 
         xmlErr = "Error Parsing XML",
@@ -291,31 +287,46 @@ local function parseCdata(self, xml, f)
     end    
 end
 
---- Parse a Normal tag
--- Need check for embedded '>' in attribute value and extend
--- match recursively if necessary eg. <tag attr="123>456"> 
-local function parseNormalTag(self, xml, f)
-    --Check for errors
-    while 1 do
-        --If there isn't an attribute without closing quotes (single or double quotes)
-        --then breaks to follow the normal processing of the tag.
-        --Otherwise, try to find where the quotes close.
-        f.errStart, f.errEnd = string.find(f.tagstr, self._ATTRERR1)        
-
-        if f.errEnd == nil then
-            f.errStart, f.errEnd = string.find(f.tagstr, self._ATTRERR2)
-            if f.errEnd == nil then
-                break
-            end
+---Checks if a string has an attribute value without the closing quote.
+--@param s piece of a tag, starting outside any attribute value
+--@return the missing quote or nil if all the attribute values are closed
+local function findMissingQuote(s)
+    local pos = 1
+    while true do
+        local _, openPos, quote = string.find(s, '=%s*(["\'])', pos)
+        if not openPos then
+            return nil
         end
-        
-        f.extStart, f.extEnd, f.endt2 = string.find(xml, self._TAGEXT, f.endMatch+1)
-        f.tagstr = f.tagstr .. string.sub(xml, f.endMatch, f.extEnd-1)
-        if not f.match then 
+
+        local closePos = string.find(s, quote, openPos + 1, true)
+        if not closePos then
+            return quote
+        end
+        pos = closePos + 1
+    end
+end
+
+--- Parse a Normal tag
+-- If the > found by getNextTag is inside an attribute value, such as
+-- <tag attr="123>456">, searches the > that really closes the tag.
+-- XML doesn't allow < in a value, so finding one means that the quote is missing.
+local function parseNormalTag(self, xml, f)
+    local quote = findMissingQuote(f.tagstr)
+    while quote do
+        local closePos = string.find(xml, '[<' .. quote .. ']', f.endMatch + 1)
+        local _, extEnd, endt2
+        if closePos and string.sub(xml, closePos, closePos) == quote then
+            _, extEnd, endt2 = string.find(xml, self._TAGEXT, closePos + 1)
+        end
+        if not extEnd then
             err(self, self._errstr.xmlErr, f.pos)
-        end 
-        f.endMatch = f.extEnd
-    end 
+            break
+        end
+
+        f.endMatch, f.endt2 = extEnd, endt2
+        quote = findMissingQuote(string.sub(xml, closePos + 1, extEnd - 1))
+    end
+    f.tagstr = string.sub(xml, f.match + string.len(f.endt1) + 1, f.endMatch - string.len(f.endt2) - 1)
 
     -- Extract tag name and attrs
     local tag = parseTag(self, f.tagstr) 
@@ -418,7 +429,6 @@ function XmlParser:parse(xml, parseAttributes)
         --string.find parameters and auxiliar variables
         pos = 1,
         -- startText, endText,
-        -- errStart, errEnd, extStart, extEnd,
     }
 
     while f.match do
