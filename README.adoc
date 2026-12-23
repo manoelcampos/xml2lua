@@ -98,6 +98,10 @@ end
 |===
 |Option |Default |Description
 
+|`stripWS`
+|`1`
+|Trims leading and trailing whitespace from text inside a tag. Whitespace-only text is ignored, so `<a>   </a>` is parsed as an empty table. CDATA sections and character references preserve whitespace, so `<a><![CDATA[   ]]></a>` and `<a>\&#32;</a>` keep it. Set `parser.options.stripWS = false` before parsing to keep all the whitespace, including the line breaks and the indentation between tags.
+
 |`subHyphens`
 |`false`
 |Replaces hyphens with underscores in XML tag names. Set `parser.options.subHyphens = true` before parsing to enable it. For example, `<my-tag/>` becomes `my_tag` in the parsed Lua table. Leave the option at `false` to keep `my-tag`. Do not use `0` to turn the option off: Lua treats `0` as truthy.
