@@ -407,6 +407,11 @@ function XmlParser:parse(xml, parseAttributes)
 
     self.handler.parseAttributes = parseAttributes
 
+    -- Skip a leading UTF-8 byte order mark (U+FEFF), which is not part of the document content
+    if type(xml) == "string" and string.sub(xml, 1, 3) == "\239\187\191" then
+        xml = string.sub(xml, 4)
+    end
+
     --Stores string.find results and parameters
     --and other auxiliar variables
     local f = {
