@@ -3,6 +3,7 @@
 --      * stripWS   
 --        Strip non-significant whitespace (leading/trailing) 
 --        and do not generate events for empty text elements
+--        (CDATA sections aren't changed)
 --  
 --      * expandEntities 
 --        Expand entities (standard entities + single char 
