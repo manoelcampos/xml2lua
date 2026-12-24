@@ -173,33 +173,37 @@ local function xmlEscape(s)
    return string.gsub(s, '>', '&gt;')
 end
 
---- return a string of XML attributes
--- @param tab table with XML attribute pairs. key and value are supposed to be strings.
--- @return a string.
-local function attrsToStr(tab)
+-- Literal whitespace in attributes is normalized by XML readers.
+local function attrToStr(name, value)
+   local val = xmlEscape(tostring(value))
+   val = val:gsub('"', '&quot;'):gsub("'", '&apos;')
+   val = val:gsub('\t', '&#9;'):gsub('\n', '&#10;'):gsub('\r', '&#13;')
+   return ' ' .. tostring(name) .. '="' .. val .. '"'
+end
+
+-- XML declarations require this order. Element attributes can appear in any order.
+local DECL_ATTRS = {'version', 'encoding', 'standalone'}
+
+local function attrsToStr(tab, names)
    if not tab then
       return ''
    end
-   if type(tab) == 'table' then
-      local s = ''
-      for n,v in pairs(tab) do
-	 -- determine a safe quote character
-	 local val = tostring(v)
-	 local found_single_quote = string.find(val, "'")
-	 local found_double_quote = string.find(val, '"')
-	 local quot = '"'
-	 if found_single_quote and found_double_quote then
-	    -- XML escape both quote characters
-	    val = string.gsub(val, '"', '&quot;')
-	    val = string.gsub(val, "'", '&apos;')
-	 elseif found_double_quote then
-	    quot = "'"
-	 end
-	 s = ' ' .. tostring(n) .. '=' .. quot .. val .. quot
-      end
-      return s
+   if type(tab) ~= 'table' then
+      return 'BUG:unknown type:' .. type(tab)
    end
-   return 'BUG:unknown type:' .. type(tab)
+   local parts = {}
+   if names then
+      for _, name in ipairs(names) do
+         if tab[name] ~= nil then
+            parts[#parts + 1] = attrToStr(name, tab[name])
+         end
+      end
+   else
+      for name, value in pairs(tab) do
+         parts[#parts + 1] = attrToStr(name, value)
+      end
+   end
+   return table.concat(parts)
 end
 
 --- return a XML formatted string of @p node.
@@ -253,7 +257,7 @@ local function toXmlStr(node, indentLevel)
    elseif node._type == 'PI' then
       return indent .. '<?' .. node._name .. ' ' .. node._attr._text .. '?>\n'
    elseif node._type == 'DECL' then
-      return indent .. '<?' .. node._name .. attrsToStr(node._attr) .. '?>\n'
+      return indent .. '<?' .. node._name .. attrsToStr(node._attr, DECL_ATTRS) .. '?>\n'
    elseif node._type == 'DTD' then
       return indent .. '<!' .. node._name .. ' ' .. node._text .. '>\n'
    end
