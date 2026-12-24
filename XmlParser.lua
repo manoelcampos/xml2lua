@@ -45,8 +45,8 @@ end
 local XmlParser = {
     -- Private attributes/functions
     _XML        = '^([^<]*)<(%/?)([^>]-)(%/?)>',
-    _ATTR1      = '([%w-:_]+)%s*=%s*"(.-)"',
-    _ATTR2      = '([%w-:_]+)%s*=%s*\'(.-)\'',
+    --Name (including non-ASCII chars, such as in UTF-8), quote and value, up to the same quote
+    _ATTR       = '([%w%-:_.\128-\255]+)%s*=%s*(["\'])(.-)%2',
     _CDATA      = '<%!%[CDATA%[(.-)%]%]>',
     _PI         = '<%?(.-)%?>',
     _COMMENT    = '<!%-%-(.-)%-%->',
@@ -174,17 +174,12 @@ local function parseTag(self, s)
             attrs = {}
           }            
 
-    local parseFunction = function (k, v) 
-            tag.attrs[k] = parseEntities(self, v)
-            tag.attrs._ = 1 
-          end
-                          
-    string.gsub(s, self._ATTR1, parseFunction) 
-    string.gsub(s, self._ATTR2, parseFunction)
+    --Matches both kinds of quote at once, to not search for attributes inside the values
+    string.gsub(s, self._ATTR, function(name, _, value)
+        tag.attrs[name] = parseEntities(self, value)
+    end)
 
-    if tag.attrs._ then
-        tag.attrs._ = nil
-    else 
+    if next(tag.attrs) == nil then
         tag.attrs = nil
     end
 
