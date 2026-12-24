@@ -153,7 +153,7 @@ local function parseEntities(self, s)
             end
         end
         -- Expanded last, so "&amp;lt;" becomes "&lt;" and not "<"
-        s = string.gsub(s, AMP_ENTITY, self._ENTITIES[AMP_ENTITY])
+        s = string.gsub(s, AMP_ENTITY, self._ENTITIES[AMP_ENTITY] or AMP_ENTITY)
     end
 
     return s
