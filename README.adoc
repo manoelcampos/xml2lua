@@ -16,7 +16,7 @@ endif::[]
 image:conversion-ways.png[]
 
 *xml2lua* is an XML parser written entirely in Lua which doesn't depend on any external C/C++ library.
-It works for Lua 5.1 to 5.3 and enables:
+It works with Lua 5.1 through 5.5 and enables:
 
 * parsing an XML string into a Lua Table;
 * converting a Lua Table to an XML string.
