@@ -104,8 +104,10 @@ end
 -- @return the same object if it's already an array or a new array with the object
 --         as the 1st element.
 local function convertObjectToArray(obj)
-    --#obj == 0 verifies if the field is not an array
-    if #obj == 0 then
+    --#obj == 0 verifies if the field is not an array.
+    --A root tag that was already reduced can also be a string,
+    --or a table with its attributes and text, which isn't an array either.
+    if type(obj) ~= 'table' or #obj == 0 or obj._attr then
         local array = {}
         table.insert(array, obj)
         return array
